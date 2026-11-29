@@ -148,6 +148,8 @@
             "client/next.config.mjs",
             "e2e/run.ts",
             "e2e/lib/**/*.ts",
+            "mcp/src/**/*.ts",
+            ".mcp.json",
             ".github/workflows/*.{yml,yaml}",
             "scripts/**/*.sh",
             "**/docker-compose.yml",

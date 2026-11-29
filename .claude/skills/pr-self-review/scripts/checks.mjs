@@ -466,6 +466,7 @@ const PACKAGES = [
   { name: 'reviewer-core', dir: 'reviewer-core', pm: 'npm', touch: ['reviewer-core/**/*.{ts,json}', 'server/src/vendor/shared/**'], test: 'test' },
   { name: 'client', dir: 'client', pm: 'pnpm', touch: ['client/**/*.{ts,tsx,json,mjs}'], test: 'test' },
   { name: 'e2e', dir: 'e2e', pm: 'npm', touch: ['e2e/**/*.ts', 'e2e/tsconfig.json'], test: null },
+  { name: 'mcp', dir: 'mcp', pm: 'npm', touch: ['mcp/**/*.{ts,json,mjs}'], test: 'test' },
 ];
 
 async function d7(root, diff, { full }) {

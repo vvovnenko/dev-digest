@@ -1,6 +1,6 @@
 # DevDigest — agent map
 
-Local-first AI pull-request review. Four independent packages — **not** a
+Local-first AI pull-request review. Five independent packages — **not** a
 workspace: each has its own `package.json` and lockfile. Package-specific rules
 live in `<pkg>/CLAUDE.md`; this file holds only what spans packages.
 
@@ -21,7 +21,7 @@ Mandatory in every session; the `engineering-insights` skill has the details
 
 Node ≥22 · pnpm ≥10 · TypeScript 5.7 · Fastify 5 · Drizzle 0.45 + Postgres 16
 (pgvector) · Next.js 15 · React 19 · TanStack Query 5 · next-intl 3 · Tailwind 4 ·
-Zod 3 · Vitest 2 · agent-browser (e2e)
+Zod 3 (4 in `mcp/`) · Vitest 2 · MCP TS SDK 2 (`mcp/`) · agent-browser (e2e)
 
 ## Commands
 
@@ -33,6 +33,7 @@ Zod 3 · Vitest 2 · agent-browser (e2e)
 | Client                                | `cd client && pnpm dev \| typecheck \| test`             |
 | Engine                                | `cd reviewer-core && npm test && npm run typecheck`      |
 | E2E                                   | `cd e2e && npm run e2e:hermetic`                         |
+| MCP server (`.mcp.json`, approve on first `claude`) | `cd mcp && npm ci` once · `npm test \| typecheck \| lint \| run inspect` |
 
 ## Where things live
 
@@ -42,6 +43,7 @@ Zod 3 · Vitest 2 · agent-browser (e2e)
 | `client/`                   | Next.js studio (App Router)                                 |
 | `reviewer-core/`            | Pure engine: diff + repo map → prompt → LLM → grounded findings |
 | `e2e/`                      | Deterministic browser flows, no LLM                         |
+| `mcp/`                      | Stdio MCP server `devdigest` (root `.mcp.json`): 5 tools over the API ([`mcp/docs/setup.md`](mcp/docs/setup.md)) |
 | `server/src/vendor/shared/` | `@devdigest/shared` — the canonical Zod contracts           |
 | `docs/agent-prompts/`       | Built-in agents' system prompts and model choice            |
 
@@ -49,7 +51,7 @@ Every package also has `README.md`, `docs/`, `specs/` and `INSIGHTS.md` — see 
 
 ## Conventions (cross-package)
 
-- pnpm in `server/` + `client/`, npm in `reviewer-core/` + `e2e/`. Use the
+- pnpm in `server/` + `client/`, npm in `reviewer-core/` + `e2e/` + `mcp/`. Use the
   package manager whose lockfile is in the directory — never create a second one.
 - Cross-package imports are tsconfig path aliases to TypeScript **source**, not published packages.
 - Contracts change in `server/src/vendor/shared/` first. `client/src/vendor/shared/`
@@ -67,9 +69,8 @@ Every package also has `README.md`, `docs/`, `specs/` and `INSIGHTS.md` — see 
 ## Gotchas
 
 - Migrations do **not** run on boot. `relation … does not exist` → `cd server && pnpm db:migrate`.
-- `docker compose down -v` (root or `server/` — same volume) deletes
-  `devdigest_pgdata` with every imported repo and review. Ask before running it,
-  whatever the README's "Reset everything" says.
+- `docker compose down -v` (root or `server/` — same volume) deletes `devdigest_pgdata` with every imported
+  repo and review. Ask before running it, whatever the README's "Reset everything" says.
 - Seeded agents run on OpenRouter, so reviews need `OPENROUTER_API_KEY`.
 - The `agent-runner/` rules in `.gitignore` are pre-staged for lesson L06, not leftovers to clean up.
 
@@ -89,9 +90,8 @@ Every package also has `README.md`, `docs/`, `specs/` and `INSIGHTS.md` — see 
 - Read [`README.md#architecture`](README.md#architecture) when a change spans
   packages or the end-to-end review flow.
 - Read [`server/README.md`](server/README.md) when adding or changing an API route or its contract.
-- Read [`server/src/modules/repo-intel/README.md`](server/src/modules/repo-intel/README.md)
-  and [`INSIGHTS.md`](server/src/modules/repo-intel/INSIGHTS.md) before touching
-  indexing or the repo map.
+- Read [`server/src/modules/repo-intel/README.md`](server/src/modules/repo-intel/README.md) and
+  [`INSIGHTS.md`](server/src/modules/repo-intel/INSIGHTS.md) before touching indexing or the repo map.
 - Read [`reviewer-core/README.md`](reviewer-core/README.md) when touching prompt
   assembly, grounding or scoring.
 - Read [`TESTING.md`](TESTING.md) when adding a test or editing `.github/workflows/`.
