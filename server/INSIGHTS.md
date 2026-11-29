@@ -59,6 +59,7 @@ Entry format: `- **YYYY-MM-DD** — claim. Evidence: \`path:line\``
 - **2026-10-09** — JobRunner joins a waiting job whose payload has the same `repoId` and kind (`kind:repoId` key), and runs one job per repo at a time → a per-PR (or any per-entity) job must leave `repoId` out of its payload, or a second PR's request silently joins the first PR's job; the intent job sends `{ workspaceId, prId }` only. Evidence: `src/platform/jobs.ts:98-99`, `src/modules/intent/service.ts:106`
 - **2026-10-09** — The seed can't call a module's domain function (`onion-db-no-upward` forbids `src/db` → `modules`), so a value the domain computes is seeded NULL and its check must treat NULL as "don't compare": the #482 intent row has `input_hash` NULL, and `intentFreshness` then judges staleness by head sha only. Evidence: `.dependency-cruiser.cjs:153`, `src/db/seed.ts:685`
 - **2026-10-09** — A new LLM call before the agents in `executeRuns` takes the gated openrouter mock's first answer in `run-lifecycle.it.test.ts`, which the queue and cancel tests expect to be the review (read from the code): the intent pre-work is therefore off under vitest (`DEVDIGEST_INTENT_ON_REVIEW: 'false'`) and switched on in its own test → give any new pre-agent LLM step the same config switch. Evidence: `vitest.config.ts:29`, `test/run-lifecycle.it.test.ts:167`
+- **2026-11-29** — `GET /pulls/:id` is not a cheap read: every call re-fetches the PR from GitHub (6.5 s measured for `vvovnenko/dev-digest#2`) and rewrites the stored detail, `pr_files` included, through `replaceDetail`; only without a token or offline does it serve the stored rows → a feature that needs a PR's changed files reads `pr_files` through a repository (`reviewRepo.getPrFiles`, wired in the container like `prDiffs`), never through that route. Evidence: `src/modules/pulls/service.ts:51`, `src/platform/container.ts:164-169`
 
 ## Tool & library notes
 
@@ -161,6 +162,7 @@ Entry format: `- **YYYY-MM-DD** — claim. Evidence: \`path:line\``
 - **2026-10-05** — HW2 check against the 53 grading criteria (agent Skills tab toggle + drag only for live rows, version on skill cards, "Versioning" tab): +1 nuance (What doesn't work)
 - **2026-10-05** — `GET /agents` and `listEnabled` sorted oldest first (the list reshuffled after every edit), test, shifted spec citations: +1 (What doesn't work)
 - **2026-10-09** — L03 Intent Layer (intent module, migration 0018, pre-work in executeRuns, seed #482 intent, fake LLM intent fixture; live gpt-5.4-nano derive): +5 (Codebase patterns ×3, Tool & library notes, Open questions)
+- **2026-11-29** — L04 HW Blast Radius plan (facts for the blast module): +1 (Codebase patterns)
 
 ## Open questions
 
