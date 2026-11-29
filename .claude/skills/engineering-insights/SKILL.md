@@ -19,6 +19,7 @@ append-only: what is already written is never changed.
 | `client/**`                                                | `client/INSIGHTS.md`                        |
 | `reviewer-core/**`                                         | `reviewer-core/INSIGHTS.md`                 |
 | `e2e/**`                                                   | `e2e/INSIGHTS.md`                           |
+| `mcp/**`                                                   | `mcp/INSIGHTS.md`                           |
 | 2+ packages, contracts in `vendor/shared`, `scripts/`, `.github/`, `.claude/`, `docs/`, root files | `INSIGHTS.md` |
 
 ## Read — right after the user's prompt

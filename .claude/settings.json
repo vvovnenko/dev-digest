@@ -1,1 +1,10 @@
-{}
+{
+  "permissions": {
+    "allow": [
+      "mcp__devdigest__list_agents",
+      "mcp__devdigest__get_findings",
+      "mcp__devdigest__get_conventions",
+      "mcp__devdigest__get_blast_radius"
+    ]
+  }
+}

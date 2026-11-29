@@ -1,6 +1,6 @@
 # Testing & CI strategy
 
-DevDigest is four independent packages (no workspace), so testing is organised
+DevDigest is five independent packages (no workspace), so testing is organised
 as **one suite per package**, each with its own CI workflow, runner, and path
 filter. A package's suite runs only when that package (or a package it depends
 on at type-check time) changes.
@@ -30,6 +30,7 @@ If a test wouldn't catch a class of regression we care about, we don't write it.
 | server-unit | `server/` | unit (hermetic) | vitest | `server-unit.yml` | no |
 | server-integration | `server/` | integration (real Postgres) | vitest | `server-integration.yml` | **yes** |
 | reviewer-core | `reviewer-core/` | unit (engine) | vitest | `reviewer-core.yml` | no |
+| mcp | `mcp/` | unit (hermetic, API faked in memory) | vitest | `mcp.yml` | no |
 | e2e web | `e2e/` | browser e2e (deterministic) | agent-browser + `run.ts` | `e2e-web.yml` | yes (stack) |
 | pr-self-review | whole repo | PR gate checks (no model) + the gate's own tests | `checks.mjs --ci`, `node --test` | `pr-self-review.yml` | no |
 
@@ -63,6 +64,14 @@ Docker fails the run instead (`test/helpers/pg.ts`).
 grounding, map-reduce, and a `reviewPullRequest` with a stubbed model → grounded findings. No
 DB / GitHub / FS. Its doubles live in `reviewer-core/test/helpers/`; no test imports `server/` source.
 
+**mcp** — the local stdio MCP server, a thin client of the API. The API is a fake
+in-memory `DevDigestApi` (`mcp/test/helpers/fake-api.ts`), so there is no network, DB or
+LLM. Covers resolve/format in the domain, the HTTP adapter against a stubbed `fetch`, the
+run wait loop (fake clock), every service branch without an MCP client, the tool edge
+through an in-memory MCP client, the token budget (`budget.test.ts`) and the import
+direction of the layers (`architecture.test.ts`; `pnpm arch` does not see this package).
+Details: `mcp/README.md`.
+
 **e2e web** — see `e2e/README.md`. Deterministic agent-browser flows over the
 main journeys (boot → PR list → PR detail; agents; run a review → accept a
 finding → open its trace) against a real seeded stack. No `chat`, no model key:
@@ -74,6 +83,7 @@ the API runs with `DEVDIGEST_FAKE_LLM=1`, a deterministic fake model.
 # per package
 cd client        && pnpm test           # + pnpm typecheck · pnpm lint · pnpm coverage
 cd reviewer-core && npm test            # + npm run typecheck · npm run lint · npm run coverage
+cd mcp           && npm test            # + npm run typecheck · npm run lint
 
 # server — the unit/integration split (see note below)
 cd server && pnpm test:unit                                     # unit, no Docker
