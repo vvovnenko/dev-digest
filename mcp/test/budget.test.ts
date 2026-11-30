@@ -32,9 +32,12 @@ describe('token budget', () => {
     }
   });
 
-  it('the stub says so first', async () => {
+  it('get_blast_radius is a real tool: described within 300 characters, no STUB prefix', async () => {
     const { tools } = await listing();
-    expect(tools.find((t) => t.name === 'get_blast_radius')?.description).toMatch(/^STUB, not implemented/);
+    const description = tools.find((t) => t.name === 'get_blast_radius')?.description ?? '';
+    expect(description.length).toBeGreaterThan(0);
+    expect(description.length).toBeLessThanOrEqual(300);
+    expect(description).not.toMatch(/^STUB/);
   });
 
   it('input schemas are flat: object root, primitive properties, short descriptions, safe names', async () => {

@@ -1,7 +1,16 @@
-import type { Agent, ApiReview, ConventionsState, Pull, Repo, Run, StartedRuns } from '../../src/domain/api-types.js';
+import type {
+  Agent,
+  ApiReview,
+  BlastRadius,
+  ConventionsState,
+  Pull,
+  Repo,
+  Run,
+  StartedRuns,
+} from '../../src/domain/api-types.js';
 import type { DevDigestApi } from '../../src/ports.js';
 import type { ServiceDeps } from '../../src/services/deps.js';
-import { agent, repo } from './fixtures.js';
+import { agent, blast, repo } from './fixtures.js';
 
 type Method = keyof DevDigestApi;
 
@@ -13,6 +22,10 @@ export class FakeApi implements DevDigestApi {
   runs: Run[] = [];
   reviews: ApiReview[] = [];
   conventions: ConventionsState = { scan: null, latest_scan: null, candidates: [] };
+
+  blast: BlastRadius = blast();
+  /** PR ids `getBlastRadius` was called with. */
+  blastPrIds: string[] = [];
 
   /** Every call as "method" — compare against it to prove nothing else was called. */
   calls: Method[] = [];
@@ -77,6 +90,12 @@ export class FakeApi implements DevDigestApi {
   async getConventions(_repoId: string): Promise<ConventionsState> {
     this.enter('getConventions');
     return this.conventions;
+  }
+
+  async getBlastRadius(prId: string): Promise<BlastRadius> {
+    this.enter('getBlastRadius');
+    this.blastPrIds.push(prId);
+    return this.blast;
   }
 }
 

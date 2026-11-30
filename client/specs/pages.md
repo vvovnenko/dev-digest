@@ -87,8 +87,10 @@ Conventions (`/repos/:repoId/conventions`, `nav.ts:33`); Settings at the bottom.
   yet — create one" (`:53`); "Configure agents…" → `/agents` (`:73`). A pick sends `POST /pulls/:id/review`
   (`src/lib/hooks/reviews.ts:125-135`, which refreshes the PR's runs and reviews) and switches to
   `tab=findings` (`PrDetailView.tsx:88`).
-- Overview: the **Intent** card (below), then "Description", the PR body as plain text, nothing when empty
-  (`PR/OverviewTab/OverviewTab.tsx:21-32`; `PrDetailView.tsx:92` passes the PR's id).
+- Overview: one row with the **Intent** card (left) and the **Blast radius** card (right), both below; the row
+  is a grid that stacks into one column when a column would be narrower than 380 px (`PR/OverviewTab/OverviewTab.tsx:23-36`,
+  `PR/OverviewTab/styles.ts:4-10`). Then "Description", the PR body as plain text, nothing when empty
+  (`OverviewTab.tsx:37-42`; `PrDetailView.tsx:92` passes the PR's id).
   Files changed: "Files changed · N files" + `DiffViewer` (`PR/DiffTab/DiffTab.tsx:58-60`); GitHub review
   comments via `GET`/`POST /pulls/:id/comments` (`reviews.ts:91-115`), hidden until "Show comments (N)"
   (`DiffTab.tsx:23,46-55`); posting only on open PRs (`PrDetailView.tsx:109`).
@@ -104,6 +106,29 @@ Conventions (`/repos/:repoId/conventions`, `nav.ts:33`); Settings at the bottom.
   "Deriving the intent failed." (`:111-116`); a stale banner naming the reason (`:117-122`). The copy is
   `messages/en/brief.json:19-41`. No e2e flow asserts it. A finding the reviewer flagged as outside the
   intent carries an **out of scope** tag on its card (see the finding card below).
+- **Blast radius card** (`PR/BlastRadiusCard/BlastRadiusCard.tsx`, spec: [`07-blast-radius.md`](./07-blast-radius.md)):
+  the section label **Blast radius** (`messages/en/brief.json:4`, key `block.blast`) over a card. It is
+  presentational: `OverviewTab` calls `usePrBlast(prId)` → `GET /pulls/:id/blast` (`src/lib/hooks/blast.ts:14-20`;
+  query key `prKeys.blast`, `src/lib/hooks/keys.ts:15`; fresh for 60 s, `blast.ts:11`) and passes `data`, `loading`,
+  `error` and `onRetry` (`OverviewTab.tsx:30-35`). The read is read-only and calls no model. States:
+  - **loading** (no data yet): the label and a 64 px skeleton, no card (`BlastRadiusCard.tsx:164-171`);
+  - **error** (no data): "Couldn't load the blast radius." and a **Retry** button that refetches
+    (`BlastRadiusCard.tsx:180-187`, `OverviewTab.tsx:34`; `blast.json:14-15`);
+  - **loaded**: a stat row — symbols, callers (`N+` when `callers_capped`), endpoints, cron/jobs
+    (`BlastRadiusCard.tsx:107-120`, `PR/BlastRadiusCard/helpers.ts:11-18`, `blast.json:2-7`); then one collapsible
+    group per changed symbol that has callers, `name()` for a function or method, "{n} callers", only the first
+    group open at the start (`BlastRadiusCard.tsx:92-102,130-142`, `helpers.ts:21-23`, `blast.json:12`);
+    an open group lists each caller with a link to its line on GitHub, on the commit the index was built from
+    (`BlastRadiusCard.tsx:63-79`, `helpers.ts:32-34`), and chips for the endpoints and crons behind the symbol
+    (`BlastRadiusCard.tsx:80-85`); endpoints the index could not tie to a symbol sit under "Endpoints reached by
+    callers" (`BlastRadiusCard.tsx:146-153`, `blast.json:16`); "+N changed symbol(s) with no callers" ends the
+    list when some groups exist (`BlastRadiusCard.tsx:154`, `helpers.ts:26-29`, `blast.json:17`);
+  - **degraded** (`degraded: true`): a notice "Repo index incomplete — this map may be partial." with one line per
+    `reason` (`BlastRadiusCard.tsx:121-129`, `PR/BlastRadiusCard/constants.ts:4-11`, `blast.json:18-27`); the
+    numbers and groups still show; with no groups, the notice is all there is;
+  - **no callers** (not degraded, no groups): "{n} changed symbol(s), no downstream callers found."
+    (`BlastRadiusCard.tsx:143-145`, `blast.json:13`).
+  No e2e flow asserts it.
 
 ### `/agents`
 - `AgentsListView` (`src/app/(shell)/agents/page.tsx:12-14`). `useAgents` → `GET /agents`, oldest first (`../server/src/modules/agents/repository.ts:36-43`); card

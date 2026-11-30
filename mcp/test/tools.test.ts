@@ -1,11 +1,11 @@
 import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import type { CallToolResult } from '@modelcontextprotocol/client';
 import { afterEach, describe, expect, it } from 'vitest';
-import { blastRadiusText } from '../src/domain/errors.js';
+import { blastNoteText, pullNotFoundText } from '../src/domain/errors.js';
 import { DevDigestApiError } from '../src/ports.js';
 import { createServer } from '../src/server.js';
 import { FakeApi, makeDeps } from './helpers/fake-api.js';
-import { conventions, finding, review, run } from './helpers/fixtures.js';
+import { blast, conventions, finding, review, run } from './helpers/fixtures.js';
 
 const API_URL = 'http://localhost:3001';
 const closers: Array<() => Promise<void>> = [];
@@ -94,15 +94,41 @@ describe('tool results', () => {
     expect(body.reviews[0].findings[0]).not.toHaveProperty('rationale');
   });
 
-  it('get_conventions returns the skill name; get_blast_radius is an error stub', async () => {
+  it('get_conventions returns the skill name', async () => {
     const api = new FakeApi();
     api.conventions = conventions();
     const { client } = await connect(api);
     const conv = (await client.callTool({ name: 'get_conventions', arguments: { repo: 'acme/shop-api' } })) as CallToolResult;
     expect(JSON.parse(textOf(conv)).skill).toBe('shop-api-conventions');
-    const stub = (await client.callTool({ name: 'get_blast_radius', arguments: { repo: 'acme/shop-api', pr: 485 } })) as CallToolResult;
-    expect(stub.isError).toBe(true);
-    expect(textOf(stub)).toBe(blastRadiusText());
+  });
+
+  it('get_blast_radius returns the route JSON as is for a healthy index', async () => {
+    const api = new FakeApi();
+    const { client } = await connect(api);
+    const res = (await client.callTool({ name: 'get_blast_radius', arguments: { repo: 'acme/shop-api', pr: 485 } })) as CallToolResult;
+    expect(res.isError).toBeUndefined();
+    expect(JSON.parse(textOf(res))).toEqual(blast());
+  });
+
+  it('get_blast_radius adds a note, not an error, for a degraded index', async () => {
+    const api = new FakeApi();
+    api.blast = blast({ degraded: true, reason: 'no_data' });
+    const { client } = await connect(api);
+    const res = (await client.callTool({ name: 'get_blast_radius', arguments: { repo: 'acme/shop-api', pr: 485 } })) as CallToolResult;
+    expect(res.isError).toBeUndefined();
+    expect(JSON.parse(textOf(res))).toEqual({
+      ...blast({ degraded: true, reason: 'no_data' }),
+      note: blastNoteText('no_data', 'acme/shop-api', 485, 'repo-1'),
+    });
+  });
+
+  it('get_blast_radius on a PR that is not imported is an error with the next step', async () => {
+    const api = new FakeApi();
+    const { client } = await connect(api);
+    const res = (await client.callTool({ name: 'get_blast_radius', arguments: { repo: 'acme/shop-api', pr: 999 } })) as CallToolResult;
+    expect(res.isError).toBe(true);
+    expect(textOf(res)).toBe(pullNotFoundText(999, 'acme/shop-api', [485]));
+    expect(api.count('getBlastRadius')).toBe(0);
   });
 });
 

@@ -17,3 +17,5 @@ Files:
   review-prompt injection and out-of-scope filter, Overview card (approved 2026-10-09).
 - [`2026-11-25-devdigest-mcp.md`](2026-11-25-devdigest-mcp.md) — L04 local stdio MCP server `devdigest`
   in a new `mcp/` package: five tools over the existing API (draft 2026-11-25).
+- [`2026-11-29-blast-radius.md`](2026-11-29-blast-radius.md) — L04 HW Blast Radius: `GET /pulls/:id/blast`, Overview card
+  beside Intent, real `get_blast_radius` MCP tool (approved 2026-11-29).

@@ -103,6 +103,43 @@ export const ConventionsStateSchema = z.object({
 });
 export type ConventionsState = z.infer<typeof ConventionsStateSchema>;
 
+export const BLAST_REASONS = [
+  'flag_off',
+  'index_failed',
+  'index_partial',
+  'repo_too_large',
+  'no_data',
+  'no_pr_files',
+] as const;
+export type BlastReason = (typeof BLAST_REASONS)[number];
+
+/** `GET /pulls/:id/blast` — every field of the API's `PrBlastRadius`. */
+export const BlastRadiusSchema = z.object({
+  changed_symbols: z.array(z.object({ name: z.string(), file: z.string(), kind: z.string() })),
+  downstream: z.array(
+    z.object({
+      symbol: z.string(),
+      callers: z.array(z.object({ name: z.string(), file: z.string(), line: z.number().int() })),
+      endpoints_affected: z.array(z.string()),
+      crons_affected: z.array(z.string()),
+    }),
+  ),
+  summary: z.string(),
+  repo: z.string(),
+  ref: z.string(),
+  degraded: z.boolean(),
+  reason: z.enum(BLAST_REASONS).nullable(),
+  totals: z.object({
+    symbols: z.number().int(),
+    callers: z.number().int(),
+    endpoints: z.number().int(),
+    crons: z.number().int(),
+  }),
+  callers_capped: z.boolean(),
+  endpoints_unattributed: z.array(z.string()),
+});
+export type BlastRadius = z.infer<typeof BlastRadiusSchema>;
+
 /** `{ error: { code, message, details } }` — the API's error envelope. */
 export const ErrorEnvelopeSchema = z.object({
   error: z.object({
