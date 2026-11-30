@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   AgentSchema,
+  BlastRadiusSchema,
   ConventionsStateSchema,
   ErrorEnvelopeSchema,
   PullSchema,
@@ -10,6 +11,7 @@ import {
   StartedRunsSchema,
   type Agent,
   type ApiReview,
+  type BlastRadius,
   type ConventionsState,
   type Pull,
   type Repo,
@@ -75,6 +77,10 @@ export class HttpDevDigestApi implements DevDigestApi {
 
   getConventions(repoId: string): Promise<ConventionsState> {
     return this.call({ method: 'GET', template: '/repos/:id/conventions', id: repoId }, ConventionsStateSchema);
+  }
+
+  getBlastRadius(prId: string): Promise<BlastRadius> {
+    return this.call({ method: 'GET', template: '/pulls/:id/blast', id: prId }, BlastRadiusSchema);
   }
 
   private async call<T>(endpoint: Endpoint, schema: z.ZodType<T>, body?: unknown): Promise<T> {

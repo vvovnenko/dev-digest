@@ -133,6 +133,7 @@ Overview, а MCP-тул `get_blast_radius` поки заглушка. Фіча �
   | `result.degraded !== true`, `state.status = full` | false | `null` |
   | `result.degraded !== true`, `state.status = partial` | true | `index_partial` (F2: фасад цього не позначає) |
   | `result.degraded === true` | true | `state.degradedReason`; якщо його немає, то за статусом: `failed` → `index_failed`, `degraded` → `no_data`, `full`/`partial` → `flag_off` |
+  | `result.degraded !== true`, `state.status = degraded` або `failed` | true | те саме правило, що в рядку вище: `state.degradedReason`; якщо його немає — `failed` → `index_failed`, `degraded` → `no_data`. Буває лише тоді, коли стан індексу змінився між двома читаннями; рядок тримає `reason = null` ⇔ `!degraded` |
 
   Висновок `flag_off` для `full`/`partial`: fallback при такому стані можливий лише з вимкненим прапором (`service.ts:224-226,320`). Domain-тест закріплює це правило.
 - **D4 Правила мапінгу** (`toBlastRadius`):

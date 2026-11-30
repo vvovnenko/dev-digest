@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ToolError } from '../src/domain/errors.js';
 import { DevDigestApiError } from '../src/ports.js';
+import { getBlastRadius } from '../src/services/get-blast-radius.js';
 import { getConventions } from '../src/services/get-conventions.js';
 import { getFindings } from '../src/services/get-findings.js';
 import { listAgents } from '../src/services/list-agents.js';
 import { runAgentOnPr } from '../src/services/run-agent-on-pr.js';
 import { FakeApi, makeDeps } from './helpers/fake-api.js';
-import { agent, conventions, finding, repo, review, run } from './helpers/fixtures.js';
+import { agent, blast, conventions, finding, repo, review, run } from './helpers/fixtures.js';
 
 const args = { repo: 'acme/shop-api', pr: 485, agent: 'General' };
 
@@ -219,6 +220,34 @@ describe('getFindings', () => {
     const res = await getFindings(makeDeps(api), { ...base, detail: true });
     if (!('reviews' in res)) throw new Error('unreachable');
     expect(res.reviews[0]?.findings[0]).toMatchObject({ rationale: 'because', suggestion: 'fix it' });
+  });
+});
+
+describe('getBlastRadius', () => {
+  const blastArgs = { repo: 'acme/shop-api', pr: 485 };
+
+  it('asks the API once for the imported PR and leaves a healthy map without a note', async () => {
+    const api = new FakeApi();
+    const res = await getBlastRadius(makeDeps(api), blastArgs);
+    expect(api.blastPrIds).toEqual(['pr-485']);
+    expect(res).toEqual(blast());
+    expect(res).not.toHaveProperty('note');
+  });
+
+  it('adds a note only when the map is degraded', async () => {
+    const api = new FakeApi();
+    api.blast = blast({ degraded: true, reason: 'index_partial' });
+    const res = await getBlastRadius(makeDeps(api), blastArgs);
+    expect(res.note).toContain('Index of acme/shop-api is partial');
+    expect(res.note).toContain('/repos/repo-1/resync');
+    expect(res.totals).toEqual(blast().totals);
+  });
+
+  it('explains an unknown repo or a PR that is not imported, without asking for the map', async () => {
+    const api = new FakeApi();
+    expect(await reject(getBlastRadius(makeDeps(api), { repo: 'a/b', pr: 1 }))).toContain('is not in DevDigest');
+    expect(await reject(getBlastRadius(makeDeps(api), { repo: 'acme/shop-api', pr: 1 }))).toContain('PR 1 is not imported');
+    expect(api.count('getBlastRadius')).toBe(0);
   });
 });
 

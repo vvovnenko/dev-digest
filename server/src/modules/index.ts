@@ -8,6 +8,7 @@ import agents from './agents/routes.js';
 import skills from './skills/routes.js';
 import conventions from './conventions/routes.js';
 import intent from './intent/routes.js';
+import blast from './blast/routes.js';
 import reviews from './reviews/routes.js';
 import repoIntel from './repo-intel/routes.js';
 
@@ -21,7 +22,7 @@ import repoIntel from './repo-intel/routes.js';
  * bundler, and vitest — native dynamic import() of .ts files is not portable.)
  *
  * This is the Part-0 starter set plus the lessons' modules (L02: skills, conventions; L03:
- * intent). Each course lesson adds its own module here (smart-diff, blast,
+ * intent; L04: blast). Each course lesson adds its own module here (smart-diff, blast,
  * brief/context/onboarding, eval/ci/hooks, memory, plugins, …) without touching
  * any other module or the shared schema.
  */
@@ -35,6 +36,7 @@ export const modules: Record<string, FastifyPluginAsync> = {
   skills,
   conventions,
   intent,
+  blast,
   reviews,
   repoIntel,
 };

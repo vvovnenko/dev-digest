@@ -13,6 +13,7 @@ import {
   AgentVersion,
   ConventionsState,
   PrDetail,
+  PrBlastRadius,
   PrIntentState,
   PrMeta,
   Repo,
@@ -134,6 +135,13 @@ d('API responses match the shared contracts (Testcontainers pg)', () => {
     expect(state.intent!.summary).toMatch(/rate-limit/i);
     expect(state.intent!.out_of_scope.length).toBeGreaterThan(0);
     expect(state.intent!.sources.map((s) => s.kind)).toEqual(['title', 'description', 'files']);
+  });
+
+  it("PR #482's blast radius through the real repo-intel facade: degraded, no_data (plan S4, AC10)", async () => {
+    const [repo] = await read('/repos', z.array(Repo));
+    const pr = (await read(`/repos/${repo!.id}/pulls`, z.array(PrMeta))).find((p) => p.number === 482)!;
+    const blast = await read(`/pulls/${pr.id}/blast`, PrBlastRadius);
+    expect(blast).toMatchObject({ repo: 'acme/payments-api', degraded: true, reason: 'no_data' });
   });
 
   it("a repo's conventions (no scan yet)", async () => {

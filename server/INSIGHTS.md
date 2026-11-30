@@ -33,6 +33,7 @@ Entry format: `- **YYYY-MM-DD** — claim. Evidence: \`path:line\``
   - **2026-10-05** — The redo still gives no clean miss. On PR #484 the run without skills (2026-10-05 12:08 UTC, same prompt as the seed) flagged 201→202, the uuid-only idempotency key, uppercase-only currency and the nullable `customer_id` as CRITICAL (5 findings). With the 4 skills (12:10 UTC) there were 8 findings, and only the minor bump, the new `disputed` enum value and the bare `@deprecated` came from the skills → build the demo on those three. The Test Quality prompt still names the branch-coverage and edge-case topics ("Changed behaviour no test exercises", "Inputs the tests never try", "a missing boundary case"), so PR #483 has the same trap; it had no runs yet. Evidence: `src/db/seed.ts:586`, `src/db/seed-prompts.ts:308-314,352-354`
 - **2026-10-05** — A list-order test that creates two agents and then updates the older one passes even with no ORDER BY: the update is HOT, and the test DB reads through `agents_ws_idx`, whose entry still points at the row's first slot, so the old order survives (a seq scan, as on the dev DB, returns the moved row last) → to pin a list's ORDER BY, insert rows directly in the reverse of the sort key, as the `GET /agents` test does. Evidence: `test/agents-versions.it.test.ts:352-375`, `src/db/schema/agents.ts:39`
   - **2026-10-05** — Verified: the dev DB plans that query as `Seq Scan on agents` (`EXPLAIN`). The index scan in the test DB is inferred from the test passing without the fix, not from an `EXPLAIN` there. Evidence: `src/modules/agents/repository.ts:36-43`
+- **2026-11-29** — The app's not-found handler answers an unregistered route with the same envelope as `NotFoundError` (`404 { error: { code: 'not_found' } }`), so a test-first "unknown / another workspace's PR → 404 `not_found`" route test is green before the route exists (blast.it c and d passed while the rest was red) → pair such a test with a 200 case on the same route, or assert the message (`Pull request not found` vs `Route GET … not found`). Evidence: `src/app.ts:256-257`, `test/blast.it.test.ts:178,185`
 
 ## Codebase patterns
 
@@ -163,6 +164,7 @@ Entry format: `- **YYYY-MM-DD** — claim. Evidence: \`path:line\``
 - **2026-10-05** — `GET /agents` and `listEnabled` sorted oldest first (the list reshuffled after every edit), test, shifted spec citations: +1 (What doesn't work)
 - **2026-10-09** — L03 Intent Layer (intent module, migration 0018, pre-work in executeRuns, seed #482 intent, fake LLM intent fixture; live gpt-5.4-nano derive): +5 (Codebase patterns ×3, Tool & library notes, Open questions)
 - **2026-11-29** — L04 HW Blast Radius plan (facts for the blast module): +1 (Codebase patterns)
+- **2026-11-29** — L04 HW Blast Radius execution (blast module, `container.blastPulls`, route, test-first S2–S4): +1 (What doesn't work)
 
 ## Open questions
 

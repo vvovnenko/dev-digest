@@ -7,5 +7,6 @@ export * from "./skills";
 export * from "./conventions";
 export * from "./reviews";
 export * from "./intent";
+export * from "./blast";
 export * from "./trace";
 export * from "./repo-intel";

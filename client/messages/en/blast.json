@@ -11,6 +11,21 @@
   },
   "callerCount": "{count} callers",
   "noDownstream": "{count} changed symbol(s), no downstream callers found.",
+  "loadError": "Couldn't load the blast radius.",
+  "retry": "Retry",
+  "unattributed": "Endpoints reached by callers",
+  "moreWithoutCallers": "+{count} changed symbol(s) with no callers",
+  "degraded": {
+    "title": "Repo index incomplete — this map may be partial.",
+    "reason": {
+      "indexPartial": "Some files of the repo were not indexed.",
+      "indexFailed": "The last indexing run failed; callers come from a text search.",
+      "noData": "This repo has no index yet (no local clone or never indexed).",
+      "repoTooLarge": "The repo is too large to index fully.",
+      "flagOff": "Repo intelligence is turned off on this server.",
+      "noPrFiles": "No changed files are stored for this PR yet."
+    }
+  },
   "graph": {
     "empty": "No downstream callers to graph.",
     "ariaLabel": "Blast radius graph"

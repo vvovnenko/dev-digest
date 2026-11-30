@@ -1,4 +1,4 @@
-import type { Agent, ApiFinding, ApiReview, ConventionsState, Run, Severity } from './api-types.js';
+import type { Agent, ApiFinding, ApiReview, BlastRadius, ConventionsState, Run, Severity } from './api-types.js';
 import {
   CONVENTIONS_SUFFIX,
   MAX_DESCRIPTION_CHARS,
@@ -9,6 +9,7 @@ import {
 } from './constants.js';
 import {
   ToolError,
+  blastNoteText,
   clip,
   conventionsScanFailedNote,
   conventionsScanRunningNote,
@@ -17,7 +18,14 @@ import {
   scanFailedText,
   scanRunningText,
 } from './errors.js';
-import type { AgentView, ConventionsResult, FindingView, ListAgentsResult, ReviewView } from './results.js';
+import type {
+  AgentView,
+  BlastRadiusResult,
+  ConventionsResult,
+  FindingView,
+  ListAgentsResult,
+  ReviewView,
+} from './results.js';
 
 export type RunOutcome = 'done' | 'failed' | 'cancelled' | 'running';
 
@@ -110,6 +118,12 @@ export function skillNameFor(repoName: string): string {
       .slice(0, SKILL_NAME_MAX - CONVENTIONS_SUFFIX.length)
       .replace(/-+$/g, '') || SKILL_NAME_FALLBACK;
   return `${slug}${CONVENTIONS_SUFFIX}`;
+}
+
+/** The route's JSON as is; a degraded map also gets a `note` with the next step. */
+export function withBlastNote(blast: BlastRadius, pr: number, repoId: string): BlastRadiusResult {
+  if (!blast.degraded || blast.reason === null) return blast;
+  return { ...blast, note: blastNoteText(blast.reason, blast.repo, pr, repoId) };
 }
 
 /** Accepted conventions only; throws a ToolError when there is nothing to give yet. */

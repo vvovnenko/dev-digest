@@ -102,6 +102,7 @@ index state:
 | result not degraded, index `full` | false | `null` |
 | result not degraded, index `partial` | true | `index_partial` |
 | result degraded | true | `state.degradedReason`; if absent: `failed` → `index_failed`, `degraded` → `no_data`, `full`/`partial` → `flag_off` |
+| result not degraded, index `degraded` or `failed` | true | same as the row above: `state.degradedReason`; if absent: `failed` → `index_failed`, `degraded` → `no_data`. Happens only when the index state changes between the two reads; keeps `reason` null exactly when not `degraded` |
 
 ### Known limitations (facade behaviour, not changed here)
 
