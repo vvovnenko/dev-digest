@@ -1,6 +1,7 @@
 import type {
   Agent,
   ApiReview,
+  BlastRadius,
   ConventionsState,
   Pull,
   Repo,
@@ -44,4 +45,5 @@ export interface DevDigestApi {
   listRuns(prId: string): Promise<Run[]>;
   listReviews(prId: string): Promise<ApiReview[]>;
   getConventions(repoId: string): Promise<ConventionsState>;
+  getBlastRadius(prId: string): Promise<BlastRadius>;
 }

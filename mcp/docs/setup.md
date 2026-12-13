@@ -105,7 +105,7 @@ From a shell: `claude mcp get devdigest` shows the server's status.
 | "… only critical ones, with details" | `get_findings` (`min_severity`, `detail`) | free |
 | "What are the coding conventions of acme/payments-api?" | `get_conventions` | free; needs an accepted conventions scan in the UI |
 | "Run the General Reviewer on PR 484 in acme/payments-api" | `run_agent_on_pr` | **paid** LLM call; Claude Code asks you to approve it every time |
-| "What is the blast radius of PR 484?" | `get_blast_radius` | stub, always an error for now |
+| "What is the blast radius of PR 484?" | `get_blast_radius` | free; reads the repo index, so the repo must be cloned and indexed (else `degraded` with a `note`) |
 
 `run_agent_on_pr` waits up to ~100 s. Longer reviews come back as `status: "running"`
 with a `run_id`; then ask for `get_findings` with that `run_id`. Every run also shows
@@ -160,7 +160,8 @@ already in this DevDigest. Use your own repos and PRs where they differ.
 | `get_conventions` `repo=acme/payments-api` | **isError**: `No convention scan for acme/payments-api yet. Scan it in DevDigest (repo → Conventions), accept rules, retry.` | no scan yet |
 | `run_agent_on_pr` `repo=acme/payments-api`, `pr=484`, `agent=NoSuchAgent` | **isError**: `Agent "NoSuchAgent" not found. Call list_agents for valid ids.` | free: nothing is started |
 | `run_agent_on_pr` … `agent=General Reviewer` | **paid.** The call blocks for up to ~100 s while progress notifications tick, then returns `{"status":"done",run_id,agent,verdict,score,findings}`. A slower review returns `{"status":"running",run_id,next}`: then call `get_findings` with that `run_id`. | result, not operation; the run also shows on the PR page in the web UI |
-| `get_blast_radius` `repo=acme/payments-api`, `pr=484` | **isError**: `get_blast_radius is not implemented yet (L04 homework). Use get_findings or get_conventions instead.` | stub |
+| `get_blast_radius` `repo=acme/payments-api`, `pr=484` | `{"changed_symbols":[{name, file, kind}, …],"downstream":[{symbol, callers:[{name, file, line}], endpoints_affected, crons_affected}, …],"summary":…,"repo":…,"ref":…,"degraded":false,"reason":null,"totals":{symbols, callers, endpoints, crons},"callers_capped":…,"endpoints_unattributed":[…]}`. A repo whose index is missing or partial answers `"degraded":true`, a `reason` and a `note` with the next step | the JSON of `GET /pulls/:id/blast`; `note` only when degraded; no LLM call |
+| `get_blast_radius` `repo=acme/payments-api`, `pr=999` | **isError**: `PR 999 is not imported for acme/payments-api. Latest imported: …` | same error as `get_findings` |
 
 For the same calls from the terminal, use `npm run inspect:cli -- …`: one call per command, and
 JSON on stdout. Exit code 0 means success; 5 means the tool answered `isError: true`.

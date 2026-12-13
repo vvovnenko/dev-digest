@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { Finding, Verdict } from './findings.js';
-import { Intent, IntentConfidence, IntentSource, SmartDiff } from './brief.js';
+import { BlastRadius, Intent, IntentConfidence, IntentSource, SmartDiff } from './brief.js';
 
 /**
  * A2 — Review-Core API surface contracts. These extend the core
@@ -99,6 +99,40 @@ export const PrIntentState = z.object({
   finished_at: z.string().nullable(),
 });
 export type PrIntentState = z.infer<typeof PrIntentState>;
+
+/** Why a blast-radius answer is degraded (`null` reason means the index answered in full). */
+export const BlastDegradedReason = z.enum([
+  'flag_off',
+  'index_failed',
+  'index_partial',
+  'repo_too_large',
+  'no_data',
+  'no_pr_files',
+]);
+export type BlastDegradedReason = z.infer<typeof BlastDegradedReason>;
+
+export const BlastTotals = z.object({
+  symbols: z.number().int(),
+  callers: z.number().int(),
+  endpoints: z.number().int(),
+  crons: z.number().int(),
+});
+export type BlastTotals = z.infer<typeof BlastTotals>;
+
+/**
+ * Response of `GET /pulls/:id/blast`: the `BlastRadius` of a PR plus the index state it was
+ * computed from, so a caller can tell "nothing is affected" from "the index could not say".
+ */
+export const PrBlastRadius = BlastRadius.extend({
+  repo: z.string(),
+  ref: z.string(),
+  degraded: z.boolean(),
+  reason: BlastDegradedReason.nullable(),
+  totals: BlastTotals,
+  callers_capped: z.boolean(),
+  endpoints_unattributed: z.array(z.string()),
+});
+export type PrBlastRadius = z.infer<typeof PrBlastRadius>;
 
 /** Smart-diff response for a PR (the SmartDiff). */
 export const SmartDiffResponse = SmartDiff;

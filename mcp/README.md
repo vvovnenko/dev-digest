@@ -28,7 +28,7 @@ a failure is the same shape with `isError: true` and a plain-English text
 - Arguments: none (`src/tools/list-agents.ts:11`).
 - Returns `{agents:[{id, name, description, model, enabled, skill_count}]}`.
   `description` is the first line, cut to 120 characters
-  (`src/domain/format.ts:33-45`, `src/domain/constants.ts:18`).
+  (`src/domain/format.ts:41-53`, `src/domain/constants.ts:18`).
 
 ### `run_agent_on_pr`
 
@@ -42,15 +42,15 @@ a failure is the same shape with `isError: true` and a plain-English text
 
 (`src/tools/run-agent-on-pr.ts:11-15`.) A disabled agent is an error
 (`src/domain/resolve.ts:60-62`). Returns one of
-(`src/domain/results.ts:42-53`):
+(`src/domain/results.ts:47-58`):
 
 - `{status:"done", run_id, agent, verdict, score, findings[], more?, reused?}`
 - `{status:"running", run_id, agent, next, reused?}`
 
 A finding is `{id, severity, category, file, line, title}`
-(`src/domain/format.ts:48-56`). Findings are sorted by severity (`CRITICAL`,
+(`src/domain/format.ts:56-64`). Findings are sorted by severity (`CRITICAL`,
 `WARNING`, `SUGGESTION`), then file, then line; the first 20 are returned and
-`more` says how many were dropped (`src/domain/format.ts:70-83`,
+`more` says how many were dropped (`src/domain/format.ts:78-91`,
 `src/domain/constants.ts:12`). This tool is not read-only
 (`readOnlyHint: false`, `openWorldHint: true`; `src/tools/run-agent-on-pr.ts:16`).
 
@@ -64,13 +64,13 @@ A finding is `{id, severity, category, file, line, title}`
 | `pr` | integer > 0 | as above |
 | `run_id` | string, optional | one run; omit for the latest review per agent |
 | `min_severity` | `CRITICAL` \| `WARNING` \| `SUGGESTION`, optional | default `SUGGESTION` (all) (`src/tools/get-findings.ts:16,27`) |
-| `detail` | boolean, optional | default `false`; `true` adds `rationale` and `suggestion`, each cut to 600 characters (`src/domain/format.ts:57-60`, `src/domain/constants.ts:14`) |
+| `detail` | boolean, optional | default `false`; `true` adds `rationale` and `suggestion`, each cut to 600 characters (`src/domain/format.ts:65-68`, `src/domain/constants.ts:14`) |
 
-(`src/tools/get-findings.ts:12-18`.) Returns (`src/domain/results.ts:55-66`,
+(`src/tools/get-findings.ts:12-18`.) Returns (`src/domain/results.ts:60-71`,
 `src/services/get-findings.ts:28-71`):
 
 - Without `run_id`: `{pr, reviews:[{run_id, agent, verdict, score, created_at, findings[], more?}], running:[{run_id, agent}], next?}`.
-  `reviews` holds the newest review of each agent (`src/domain/format.ts:88-99`).
+  `reviews` holds the newest review of each agent (`src/domain/format.ts:96-107`).
   `next` appears only when there is no review yet. A PR with no review is not an error.
 - With `run_id` and the run is `done`: `{status:"done", run_id, agent, verdict, score, findings[], more?}`.
 - With `run_id` and the run is still going: `{status:"running", run_id, agent, next}`.
@@ -82,26 +82,39 @@ A finding is `{id, severity, category, file, line, title}`
 
 - Argument: `repo` (`src/tools/get-conventions.ts:11`).
 - Returns `{repo, skill, conventions:[{category, rule, file, line}], note?}`
-  (`src/domain/results.ts:68-80`). Only candidates with status `accepted` are
-  returned (`src/domain/format.ts:120`). `skill` is the name of the generated
+  (`src/domain/results.ts:73-85`). Only candidates with status `accepted` are
+  returned (`src/domain/format.ts:134`). `skill` is the name of the generated
   skill, `<slug>-conventions`, computed locally by `skillNameFor`
-  (`src/domain/format.ts:101-113`). That function is a copy of the one in
+  (`src/domain/format.ts:109-121`). That function is a copy of the one in
   `server/src/modules/conventions/domain.ts`: change both together.
 - `note` says a newer scan is running, or the latest scan failed and the list
-  comes from an earlier one (`src/domain/format.ts:142-143`).
+  comes from an earlier one (`src/domain/format.ts:156-157`).
 - With no accepted rule the result is an error that names the state: no scan
   yet, scan running, scan failed, or candidates exist but none is accepted
-  (`src/domain/format.ts:125-130`).
+  (`src/domain/format.ts:139-144`).
 
-### `get_blast_radius` (stub)
+### `get_blast_radius`
 
-> STUB, not implemented yet: will map a PR's impact (changed symbols, callers, endpoints). Always returns an error for now; use get_findings or get_conventions instead.
+> Map what a pull request can break, read from DevDigest's repo index (no LLM): changed symbols, their direct callers as file:line, and the HTTP endpoints and crons that depend on them. Same data as the PR's Overview tab. If degraded is true the index is partial; follow note.
 
-- Arguments: `repo`, `pr` (`src/tools/get-blast-radius.ts:12-15`).
-- Always returns `isError` with `get_blast_radius is not implemented yet (L04 homework). Use get_findings or get_conventions instead.`
-  (`src/tools/get-blast-radius.ts:17`, `src/domain/errors.ts:90-91`). It has no
-  service: the comment at `src/tools/get-blast-radius.ts:7` names the API call to
-  put there once the server exposes it.
+- Arguments: `repo` (`owner/name`) and `pr` (integer > 0), as above (`src/tools/get-blast-radius.ts:11-14`).
+  Both are resolved like in the other tools, so an unknown repo or a PR that is not imported is the same
+  `isError` text (`src/services/get-blast-radius.ts:10`, `src/services/resolve-pr.ts:11-12`).
+- Read-only: the tool carries `READ_ONLY` annotations, `readOnlyHint: true` (`src/tools/get-blast-radius.ts:15`,
+  `src/tools/define.ts:48-54`). It calls `GET /pulls/:id/blast` (`src/adapters/http-api.ts:82-84`), which reads the
+  repo index and starts no run.
+- Returns the JSON of that route as it is, compact: `changed_symbols`, `downstream` (per changed symbol: `callers`
+  with `name`, `file`, `line`, plus `endpoints_affected` and `crons_affected`), `summary`, `repo`, `ref`,
+  `degraded`, `reason`, `totals`, `callers_capped` and `endpoints_unattributed`. The parser keeps every field of
+  the API's `PrBlastRadius` (`src/domain/api-types.ts:116-141`); the shape is described in
+  [`../server/README.md`](../server/README.md).
+- `note`: when `degraded` is `true` and `reason` is set, the result has one more field, `note`, with the next step
+  for that reason: resync the repo and retry (`index_partial`, `index_failed`), re-add the repo (`no_data`), use
+  `get_findings` instead (`repo_too_large`), turn `REPO_INTEL_ENABLED` on (`flag_off`), or open the PR in
+  DevDigest once to store its files (`no_pr_files`). A map that is not degraded has no `note`
+  (`src/domain/format.ts:123-127`, `src/domain/errors.ts:91-107`, `src/domain/results.ts:6`).
+- An empty `downstream` with `degraded: false` means nothing calls the changed symbols; with `degraded: true` it
+  means the index could not say.
 
 ## How `run_agent_on_pr` waits
 
@@ -149,34 +162,34 @@ sequenceDiagram
 
 Names come from `src/tools/run-agent-on-pr.ts:7-37`,
 `src/services/run-agent-on-pr.ts:22-88`, `src/services/wait-for-run.ts:21-45` and
-`src/adapters/http-api.ts:36-78`.
+`src/adapters/http-api.ts:38-80`.
 
 - **Limits.** `RUN_WAIT_MS = 100_000` and `POLL_INTERVAL_MS = 3_000`
   (`src/domain/constants.ts:5,7`; `src/main.ts:32-33`). The wait stops with
   `timeout` when the next poll would pass the limit
   (`src/services/wait-for-run.ts:38-40`). Each fetch also times out after 10 s
-  (`src/domain/constants.ts:9`, `src/adapters/http-api.ts:95`).
-- **Polling.** The wait reads `GET /pulls/:id/runs` (`src/adapters/http-api.ts:68-70`).
+  (`src/domain/constants.ts:9`, `src/adapters/http-api.ts:101`).
+- **Polling.** The wait reads `GET /pulls/:id/runs` (`src/adapters/http-api.ts:70-72`).
   A run is finished when its status is `done`, `failed` or `cancelled`; any other
   status, `null`, or a run missing from the list counts as `running`
-  (`src/domain/format.ts:24-28`, `src/services/wait-for-run.ts:33-36`).
+  (`src/domain/format.ts:32-36`, `src/services/wait-for-run.ts:33-36`).
 - **Still running.** At the limit the tool answers `status:"running"` with the
   `run_id` and a `next` text that tells the model to call `get_findings` with that
   `run_id` in about 30 s (`src/services/run-agent-on-pr.ts:84-86`,
-  `src/domain/errors.ts:93-94`).
+  `src/domain/errors.ts:109-110`).
 - **409 `run_in_progress`.** The same agent is already running on that PR. The
   service starts nothing: it finds that agent's running run in `listRuns`, waits
   on it and sets `reused: true` (`src/services/run-agent-on-pr.ts:42-51`). If it
-  finds none, the result is an error (`src/domain/errors.ts:51-52`).
+  finds none, the result is an error (`src/domain/errors.ts:52-53`).
 - **Abort does not cancel the run.** When the client aborts the call,
   `ctx.mcpReq.signal` stops the sleep and the loop and the tool answers
   `status:"running"` (`src/tools/run-agent-on-pr.ts:33`,
   `src/services/wait-for-run.ts:29,43`, `src/main.ts:15-26`). The run goes on in
   DevDigest: the `DevDigestApi` port has no cancel method
-  (`src/ports.ts:35-47`).
+  (`src/ports.ts:36-49`).
 - **Abort before the start sends nothing.** A call cancelled before `startReview`
   ends with `The call was cancelled before the review started; no run was created.`
-  and no run is created (`src/services/run-agent-on-pr.ts:32-33`, `src/domain/errors.ts:96-97`).
+  and no run is created (`src/services/run-agent-on-pr.ts:32-33`, `src/domain/errors.ts:112-113`).
 - **Progress.** The tool sends `notifications/progress` only when the request
   carries a `progressToken` (`src/tools/run-agent-on-pr.ts:20-31`).
 
@@ -188,20 +201,20 @@ without a stack trace (`src/tools/result.ts:47-51`).
 
 | Situation | What the model reads (shortened) | Source |
 |---|---|---|
-| API not running | `DevDigest API is not reachable at <url>. Start it with ./scripts/dev.sh (or set DEVDIGEST_API_URL), then retry.` | `src/domain/errors.ts:24-25`, `src/tools/result.ts:26` |
-| Host not loopback (403 `forbidden_host`) | `… rejected host <host>. Use http://localhost:3001 in DEVDIGEST_API_URL.` | `src/domain/errors.ts:27-28`, `src/tools/result.ts:30` |
-| `repo` not `owner/name` | `repo must be "owner/name", got "<x>".` | `src/domain/errors.ts:30` |
-| Repo not added | lists up to 10 known repos | `src/domain/errors.ts:32-37` |
-| PR not imported | lists the 5 latest imported PR numbers | `src/domain/errors.ts:39-40` |
-| Agent unknown, ambiguous or disabled | points to `list_agents` or to the id | `src/domain/errors.ts:42-49` |
-| 429 | `Reviews: 10/min. Retry in ~60 s.` | `src/domain/errors.ts:54-55`, `src/tools/result.ts:31` |
-| API key missing (`<KEY> is not configured`) | `DevDigest has no <KEY> configured. Add it in DevDigest Settings, then retry.` | `src/domain/errors.ts:19-22,57-58`, `src/services/run-agent-on-pr.ts:77-81` |
-| Run `failed` or `cancelled` | the run error (max 300 characters) and a retry hint | `src/domain/errors.ts:60-64` |
-| Run `done`, review not stored yet | `Call get_findings with run_id in ~10 s.` | `src/domain/errors.ts:66-67` |
-| `run_id` not on this PR | `Call get_findings without run_id.` | `src/domain/errors.ts:69-70` |
-| Conventions: no scan, scan running, scan failed, none accepted | what to do in the DevDigest UI | `src/domain/errors.ts:72-82` |
-| API answer does not match the schema | `… (mcp/ and API out of sync): <first issue path>.` | `src/domain/errors.ts:84-85`, `src/adapters/http-api.ts:118-125` |
-| Any other API error | `DevDigest API error <status> <code>: <message>.` | `src/domain/errors.ts:87-88` |
+| API not running | `DevDigest API is not reachable at <url>. Start it with ./scripts/dev.sh (or set DEVDIGEST_API_URL), then retry.` | `src/domain/errors.ts:25-26`, `src/tools/result.ts:26` |
+| Host not loopback (403 `forbidden_host`) | `… rejected host <host>. Use http://localhost:3001 in DEVDIGEST_API_URL.` | `src/domain/errors.ts:28-29`, `src/tools/result.ts:30` |
+| `repo` not `owner/name` | `repo must be "owner/name", got "<x>".` | `src/domain/errors.ts:31` |
+| Repo not added | lists up to 10 known repos | `src/domain/errors.ts:33-38` |
+| PR not imported | lists the 5 latest imported PR numbers | `src/domain/errors.ts:40-41` |
+| Agent unknown, ambiguous or disabled | points to `list_agents` or to the id | `src/domain/errors.ts:43-50` |
+| 429 | `Reviews: 10/min. Retry in ~60 s.` | `src/domain/errors.ts:55-56`, `src/tools/result.ts:31` |
+| API key missing (`<KEY> is not configured`) | `DevDigest has no <KEY> configured. Add it in DevDigest Settings, then retry.` | `src/domain/errors.ts:20-23,58-59`, `src/services/run-agent-on-pr.ts:77-81` |
+| Run `failed` or `cancelled` | the run error (max 300 characters) and a retry hint | `src/domain/errors.ts:61-65` |
+| Run `done`, review not stored yet | `Call get_findings with run_id in ~10 s.` | `src/domain/errors.ts:67-68` |
+| `run_id` not on this PR | `Call get_findings without run_id.` | `src/domain/errors.ts:70-71` |
+| Conventions: no scan, scan running, scan failed, none accepted | what to do in the DevDigest UI | `src/domain/errors.ts:73-83` |
+| API answer does not match the schema | `… (mcp/ and API out of sync): <first issue path>.` | `src/domain/errors.ts:85-86`, `src/adapters/http-api.ts:124-131` |
+| Any other API error | `DevDigest API error <status> <code>: <message>.` | `src/domain/errors.ts:88-89` |
 
 ## Connect to Claude Code
 
@@ -248,11 +261,12 @@ in-memory MCP client:
 
 - `instructions` are at most 400 characters (`test/budget.test.ts:21-25`);
 - every tool description is at most 300 characters (`test/budget.test.ts:27-33`);
-- the stub's description starts with `STUB, not implemented` (`test/budget.test.ts:35-38`);
+- `get_blast_radius` is a real tool: a description of 1 to 300 characters that does not start with `STUB`
+  (`test/budget.test.ts:35-41`);
 - every input schema is an object with no `anyOf`/`oneOf`/`allOf`, property names
   match `^[A-Za-z0-9_.-]{1,64}$`, property types are `string`, `integer` or
   `boolean`, and each `description` is 1 to 80 characters
-  (`test/budget.test.ts:40-59`).
+  (`test/budget.test.ts:43-62`).
 
 Change a text in `src/descriptions.ts` and this test shows whether it still fits.
 
@@ -265,7 +279,7 @@ domain  ←  ports  ←  services  ←  tools / server  ←  adapters, main
 | Layer | Path | Holds | May import |
 |---|---|---|---|
 | domain | `src/domain/` | API schemas, resolve, format, result types, `ToolError`, error texts, constants | `zod`, domain |
-| ports | `src/ports.ts` | `DevDigestApi` (7 read/start methods, no cancel) and `DevDigestApiError` | domain |
+| ports | `src/ports.ts` | `DevDigestApi` (8 read/start methods, no cancel) and `DevDigestApiError` | domain |
 | services | `src/services/` | one scenario each: load, decide, return a result; `waitForRun`; the clock and `sleep` come in as deps (`src/services/deps.ts:7-16`) | domain, ports, services (no packages) |
 | edge | `src/tools/`, `src/server.ts` | MCP: Zod input, one service call, `ok` or `fail`; only `tools/run-agent-on-pr.ts` touches the request context | everything but `adapters/` and `main.ts` |
 | adapters | `src/adapters/http-api.ts` | `fetch` client of the API | domain, ports, `zod`, `node:*` |
@@ -277,7 +291,7 @@ case, so the check can fail). A path under `src/` in no known layer fails the
 test (`test/architecture.test.ts:18-27`). `pnpm arch` does not see this package, which is why
 the test exists. `src/main.ts` is the only composition root
 (`src/main.ts:28-38`). stdout is the JSON-RPC wire: the adapter and `main.ts`
-log with `console.error` only (`src/main.ts:7`, `src/adapters/http-api.ts:35`).
+log with `console.error` only (`src/main.ts:7`, `src/adapters/http-api.ts:37`).
 
 ## Commands
 
@@ -302,7 +316,7 @@ runs install, typecheck, lint, test on changes under `mcp/**`
 1. **MCP Inspector** — see the raw `tools/list` and call a tool: `npm run inspect`
    (web UI) or `npm run inspect:cli -- --method tools/list` (API up). Step-by-step
    checklist with expected answers: [`docs/setup.md`](docs/setup.md#manual-test-in-the-inspector-ui-no-claude-code). Call `list_agents` (an answer) and
-   `get_blast_radius` (an `isError` answer).
+   `get_blast_radius` (the PR's blast radius as JSON).
 2. **`/mcp` in Claude Code** (after approving `devdigest`) — it should be `connected`.
    `failed` usually means `mcp/` deps are missing: `cd mcp && npm ci`.
 3. **`/context`** — the five tools and the server `instructions` should be listed.

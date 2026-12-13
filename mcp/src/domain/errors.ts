@@ -1,3 +1,4 @@
+import type { BlastReason } from './api-types.js';
 import { MAX_ERROR_CHARS } from './constants.js';
 
 /**
@@ -87,8 +88,23 @@ export const contractText = (route: string, firstIssuePath: string): string =>
 export const httpErrorText = (status: number, code: string, message: string): string =>
   `DevDigest API error ${status} ${code}: ${clip(message, MAX_ERROR_CHARS)}.`;
 
-export const blastRadiusText = (): string =>
-  'get_blast_radius is not implemented yet (L04 homework). Use get_findings or get_conventions instead.';
+/** The next step for a degraded blast radius; `repo` is "owner/name", `repoId` the API's repo id. */
+export const blastNoteText = (reason: BlastReason, repo: string, pr: number, repoId: string): string => {
+  switch (reason) {
+    case 'index_partial':
+      return `Index of ${repo} is partial; some callers may be missing. Resync it (POST /repos/${repoId}/resync on the DevDigest API), wait ~1 min, retry.`;
+    case 'index_failed':
+      return `Indexing ${repo} failed; callers come from a text search. Resync it (POST /repos/${repoId}/resync on the DevDigest API), wait ~1 min, retry.`;
+    case 'no_data':
+      return `${repo} has no repo index (no local clone or never indexed); callers are missing. Re-add the repo in DevDigest to clone and index it.`;
+    case 'repo_too_large':
+      return `${repo} is too large to index fully; the map is partial. Use get_findings for this PR.`;
+    case 'flag_off':
+      return 'Repo intelligence is off on the DevDigest API (REPO_INTEL_ENABLED=false). Turn it on, restart the API, retry.';
+    case 'no_pr_files':
+      return `No changed files stored for PR ${pr} of ${repo}. Open the PR in DevDigest once to sync its files, then retry.`;
+  }
+};
 
 export const stillRunningNext = (runId: string): string =>
   `Still running. Call get_findings with repo, pr and run_id "${runId}" in ~30 s.`;

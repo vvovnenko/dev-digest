@@ -13,7 +13,7 @@ export const TOOL_DESCRIPTIONS = {
   get_conventions:
     'Get a repo\'s accepted coding conventions (the <repo>-conventions skill from DevDigest\'s conventions scan): category, rule and evidence file:line. Use before writing or reviewing code in that repo.',
   get_blast_radius:
-    'STUB, not implemented yet: will map a PR\'s impact (changed symbols, callers, endpoints). Always returns an error for now; use get_findings or get_conventions instead.',
+    "Map what a pull request can break, read from DevDigest's repo index (no LLM): changed symbols, their direct callers as file:line, and the HTTP endpoints and crons that depend on them. Same data as the PR's Overview tab. If degraded is true the index is partial; follow note.",
 } as const;
 
 export const ARG_DESCRIPTIONS = {

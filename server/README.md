@@ -6,8 +6,8 @@ grounded structured findings). Fastify 5 + Drizzle ORM over Postgres (pgvector).
 Adapters (LLM, GitHub, git, ast-grep, …) sit behind a DI container so they can be
 swapped for mocks in tests.
 
-> This is the **starter** module set plus the lessons built so far (`skills` and `conventions`, L02; `intent`, L03).
-> Later course lessons add their own modules (smart-diff, blast,
+> This is the **starter** module set plus the lessons built so far (`skills` and `conventions`, L02; `intent`, L03; `blast`, L04).
+> Later course lessons add their own modules (smart-diff,
 > brief/context/onboarding, eval/ci/hooks, memory, plugins, …) — each is a self-contained `modules/<name>/` plugin plus,
 > usually, a slot it starts feeding the reviewer prompt. The DB schema already
 > contains **every** table; the unused ones simply sit empty until a lesson fills
@@ -83,6 +83,7 @@ flowchart TB
   subgraph Review["Review & runs"]
     reviews["reviews<br/>/pulls/:id/review · /reviews · /findings/:id/(accept|dismiss)<br/>/runs/:id/(events|trace)"]
     intent["intent<br/>GET /pulls/:id/intent (state, polled) · POST /pulls/:id/intent (derive, 202)"]
+    blast["blast<br/>GET /pulls/:id/blast (changed symbols, callers, endpoints, crons; read-only)"]
   end
   subgraph SkillsLab["Skills Lab"]
     agents["agents<br/>/agents · /agents/:id · /agents/:id/versions<br/>/agents/:id/skills (ordered links, per-agent enabled)"]
@@ -106,6 +107,23 @@ closed; later polls only the PRs updated since the last one. Diff sizes come in 
 PRs per GraphQL query, up to 1000 a poll); the list GET returns the newest 1000 by number. `GET /pulls/:id` still refreshes that PR's files,
 commits and body from GitHub when a token is set, and serves what is stored otherwise. The PR, run and review lists take `?limit=&offset=` (at most 1000; a 422
 outside the bounds).
+
+`GET /pulls/:id/blast` returns a `PrBlastRadius` (`src/vendor/shared/contracts/review-api.ts:126-135`;
+the route declares it as its `200` response, `src/modules/blast/routes.ts:19-21`): the PR's changed
+symbols, their callers grouped per symbol, and the endpoints and crons behind them, with `totals`,
+`callers_capped` and `endpoints_unattributed`. Replies: `200`; `404 not_found` when the PR is not in the
+workspace (`src/modules/blast/service.ts:11-12`); `422` when `:id` is not a UUID
+(`src/modules/_shared/schemas.ts:11`). It is read-only: no model and no GitHub call, only the stored
+changed paths of the PR and two reads of the repo-intel facade, `getIndexState` and `getBlastRadius`
+(`src/modules/blast/service.ts:15-18`; the PR lookup is `Container.blastPulls`,
+`src/platform/container.ts:173-188`). A PR with no stored files answers at once with `degraded: true`,
+`reason: "no_pr_files"` and no index read (`src/modules/blast/service.ts:13`,
+`src/modules/blast/domain.ts:151-164`). `degraded` is `true` whenever the index may be incomplete, and
+`reason` (`flag_off`, `index_failed`, `index_partial`, `repo_too_large`, `no_data`, `no_pr_files`) is `null`
+exactly when `degraded` is `false` (`src/vendor/shared/contracts/review-api.ts:104-111`,
+`src/modules/blast/domain.ts:53-67`). The facade cuts the caller list at 20; `callers_capped` says the cut
+may have happened (`src/modules/blast/domain.ts:9,134`). `ref` is the last indexed SHA, or the PR's base
+branch when there is none (`src/modules/blast/domain.ts:141`).
 
 ## Environment
 

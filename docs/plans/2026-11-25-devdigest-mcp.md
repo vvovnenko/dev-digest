@@ -460,3 +460,45 @@ STUB, not implemented yet: will map a PR's impact (changed symbols, callers, end
 - **`scripts/claude-mcp.sh` видалено.** Разом із `.mcp.json` він дав би другий сервер з тією ж назвою `devdigest`.
 - **`scripts/dev.sh` лишається без `mcp/`** (A7 у цій частині чинна). На свіжому клоні — `cd mcp && npm ci`.
 - **Документацію оновлено.** `mcp/docs/setup.md` переписано під A1; оновлено розділ Connect у `mcp/README.md`, Gotchas у `mcp/CLAUDE.md` і два рядки в кореневому `CLAUDE.md` (99 рядків).
+
+## Поправка A9 2026-11-29 — `get_blast_radius` замість заглушки (затверджено користувачем, брати дослівно)
+Джерело: план [`2026-11-29-blast-radius.md`](2026-11-29-blast-radius.md), крок S8 і рішення D9 (схвалено користувачем 2026-11-29). Ця поправка дозволяє змінити опис `get_blast_radius` у `mcp/src/descriptions.ts` (`mcp/CLAUDE.md`, Token budget) і замінює текст заглушки з A5. `INSTRUCTIONS`, решта описів tools і описи аргументів не змінюються.
+
+- **Як використовувати** — як A5: кожен блок нижче — вміст одного string literal, без обгортки, без перефразування; `${…}` — підстановки значень. `plan-verifier` перевіряє дослівний збіг з цим розділом.
+- **Опис тула `get_blast_radius`** (274/300 символів):
+
+  ```text
+  Map what a pull request can break, read from DevDigest's repo index (no LLM): changed symbols, their direct callers as file:line, and the HTTP endpoints and crons that depend on them. Same data as the PR's Overview tab. If degraded is true the index is partial; follow note.
+  ```
+- **Тексти `note`** для `degraded: true` — `blastNoteText(reason, repo, pr, repoId)` у `mcp/src/domain/errors.ts`; `blastRadiusText` видаляється. Тул повертає JSON роута `GET /pulls/:id/blast` плюс `note`, без `isError` (D9).
+  - `index_partial`:
+
+    ```text
+    Index of ${repo} is partial; some callers may be missing. Resync it (POST /repos/${repoId}/resync on the DevDigest API), wait ~1 min, retry.
+    ```
+  - `index_failed`:
+
+    ```text
+    Indexing ${repo} failed; callers come from a text search. Resync it (POST /repos/${repoId}/resync on the DevDigest API), wait ~1 min, retry.
+    ```
+  - `no_data`:
+
+    ```text
+    ${repo} has no repo index (no local clone or never indexed); callers are missing. Re-add the repo in DevDigest to clone and index it.
+    ```
+  - `repo_too_large`:
+
+    ```text
+    ${repo} is too large to index fully; the map is partial. Use get_findings for this PR.
+    ```
+  - `flag_off`:
+
+    ```text
+    Repo intelligence is off on the DevDigest API (REPO_INTEL_ENABLED=false). Turn it on, restart the API, retry.
+    ```
+  - `no_pr_files`:
+
+    ```text
+    No changed files stored for PR ${pr} of ${repo}. Open the PR in DevDigest once to sync its files, then retry.
+    ```
+- `READ_ONLY` (`readOnlyHint: true`) лишається. Тест `mcp/test/budget.test.ts` замість «the stub says so first» перевіряє: опис ≤ 300 символів і не починається з `STUB`.

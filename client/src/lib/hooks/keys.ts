@@ -12,6 +12,7 @@ export const prKeys = {
   runs: (prId: string) => ["pr", prId, "runs"] as const,
   comments: (prId: string) => ["pr", prId, "comments"] as const,
   intent: (prId: string) => ["pr", prId, "intent"] as const,
+  blast: (prId: string) => ["pr", prId, "blast"] as const,
 };
 
 export const runKeys = {

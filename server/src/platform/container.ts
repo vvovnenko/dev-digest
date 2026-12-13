@@ -39,6 +39,7 @@ import { ConventionsRepository } from '../modules/conventions/repository.js';
 import { WorkspaceRepository } from '../modules/workspace/repository.js';
 import { RepoRepository } from '../modules/repos/repository.js';
 import type { RepoIndexing } from '../modules/repos/ports.js';
+import type { BlastPullSource } from '../modules/blast/ports.js';
 import { INDEX_JOB_KIND, REFRESH_JOB_KIND } from '../modules/repo-intel/constants.js';
 import { DEFAULT_WORKSPACE_NAME, SYSTEM_USER_EMAIL } from '../db/seed.js';
 import type { RepoIntel } from '../modules/repo-intel/types.js';
@@ -167,6 +168,23 @@ export class Container {
       () => this.git,
       (prId) => this.reviewRepo.getPrFiles(prId),
     ));
+  }
+
+  /** A PR in the workspace with its stored changed paths (unique), for the blast radius. */
+  get blastPulls(): BlastPullSource {
+    return {
+      changedFiles: async (workspaceId, prId) => {
+        const found = await this.pullsRepo.pullInWorkspace(workspaceId, prId);
+        if (!found) return undefined;
+        const rows = await this.reviewRepo.getPrFiles(prId);
+        return {
+          repoId: found.repo.id,
+          repo: `${found.repo.owner}/${found.repo.name}`,
+          base: found.pull.base,
+          files: [...new Set(rows.map((r) => r.path))],
+        };
+      },
+    };
   }
 
   get reposRepo(): RepoRepository {

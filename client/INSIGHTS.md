@@ -76,6 +76,7 @@ Entry format: `- **YYYY-MM-DD** — claim. Evidence: \`path:line\``
 - **2026-10-05** — Adding a key to `messages/en/<ns>.json` shifts every later `<ns>.json:NN` citation in `specs/pages.md` and `../e2e/specs/flows.md`. `shell.json` and `prReview.json` are cited 10+ times each, and the first pass of the restore-modal change missed `skills.json:259-263`. → After adding copy, grep both docs for `<ns>.json:` and remap each number against `git show HEAD:` (difflib's equal blocks give the old→new map). Evidence: `specs/pages.md:165`, `../e2e/specs/flows.md:111`
 - **2026-10-05** — `specs/pages.md` paragraphs cite one file by name once, then by bare `` `:NN` `` (the Review run card cites `ReviewRunAccordion.tsx` as `:66-95`, `:96-105`, …), so grepping `<File>.tsx:` misses most of a moved file's citations → after editing a cited file, read the whole paragraph that names it, not just the grep hits. Evidence: `specs/pages.md:250-254`
 - **2026-10-05** — A Config form that lays a draft over the cached entity (`draft.x ?? entity.x`) must also drop a draft field once it equals the saved value, both when the user edits it and when the cached entity changes. Otherwise a field switched off and back on (or one the list's toggle catches up with) stays in the draft and hides later changes made elsewhere. That was the skill Enabled toggle bug, reproduced in the browser: Config stopped following the list, and Save would re-enable a skill turned off there. → Run `changedFields(entity, …)` inside `edit`, and again during render when the entity prop's reference changes (`draftBase`). A plain `useEffect` shows the stale draft for one frame. Evidence: `src/app/(shell)/skills/[id]/_components/SkillEditor/_components/ConfigTab/ConfigTab.tsx:33,41`, `src/app/(shell)/skills/[id]/_components/SkillEditor/_components/ConfigTab/ConfigTab.test.tsx:106,120`
+- **2026-11-29** — `useResyncRepoIntel` invalidates only `["repo-intel-state", repoId]`, not the PR keys, so after a resync the Overview Blast radius card (`prKeys.blast`, `staleTime` 60 s) keeps the old map until it goes stale, Retry or a reload → reload the PR page (or wait a minute) before checking a fresh map after a resync; invalidate `prKeys.all` in that mutation if the card must follow resync. Evidence: `src/lib/hooks/repo-intel.ts:46`, `src/lib/hooks/blast.ts:19`
 
 ## Tool & library notes
 
@@ -166,6 +167,7 @@ Entry format: `- **YYYY-MM-DD** — claim. Evidence: \`path:line\``
 - **2026-10-05** — Agent Config Enabled toggle: same draft pruning as skills (`helpers.ts` `changedFields`, 2 + 2 tests, browser check, pages.md citation): +1 nuance (What doesn't work, fixed)
 - **2026-10-08** — test-writer-ui headless runs (vitest path check): +1 (Tool & library notes nuance)
 - **2026-10-09** — L03 Intent Layer client (IntentCard on Overview, usePrIntent/useDeriveIntent, out-of-scope tag on FindingCard; design pass from a dev screenshot): +1 (Tool & library notes) + 1 superseded note
+- **2026-11-29** — L04 HW Blast Radius client (BlastRadiusCard beside IntentCard, `usePrBlast`, `prKeys.blast`; screenshots at 1280 and 900 px): +1 (Codebase patterns)
 
 ## Open questions
 

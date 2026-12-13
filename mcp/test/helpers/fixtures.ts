@@ -1,4 +1,35 @@
-import type { Agent, ApiFinding, ApiReview, ConventionsState, Pull, Repo, Run } from '../../src/domain/api-types.js';
+import type {
+  Agent,
+  ApiFinding,
+  ApiReview,
+  BlastRadius,
+  ConventionsState,
+  Pull,
+  Repo,
+  Run,
+} from '../../src/domain/api-types.js';
+
+/** A healthy (not degraded) blast radius of acme/shop-api. */
+export const blast = (over: Partial<BlastRadius> = {}): BlastRadius => ({
+  changed_symbols: [{ name: 'loadConfig', file: 'src/config.ts', kind: 'function' }],
+  downstream: [
+    {
+      symbol: 'loadConfig',
+      callers: [{ name: 'main', file: 'src/server.ts', line: 7 }],
+      endpoints_affected: ['GET /health'],
+      crons_affected: [],
+    },
+  ],
+  summary: '1 changed symbol · 1 caller · 1 endpoint · 0 crons',
+  repo: 'acme/shop-api',
+  ref: 'abc123',
+  degraded: false,
+  reason: null,
+  totals: { symbols: 1, callers: 1, endpoints: 1, crons: 0 },
+  callers_capped: false,
+  endpoints_unattributed: [],
+  ...over,
+});
 
 export const repo = (over: Partial<Repo> = {}): Repo => ({
   id: 'repo-1',

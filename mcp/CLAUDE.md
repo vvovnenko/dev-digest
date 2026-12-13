@@ -1,7 +1,7 @@
 # mcp (`devdigest-mcp`) — agent notes
 
 Local stdio MCP server `devdigest`: five tools for Claude Code over the DevDigest HTTP API
-(`list_agents`, `run_agent_on_pr`, `get_findings`, `get_conventions`, `get_blast_radius` stub).
+(`list_agents`, `run_agent_on_pr`, `get_findings`, `get_conventions`, `get_blast_radius`).
 **npm, not pnpm** — own `package-lock.json`. Plan and decisions: `docs/plans/2026-11-25-devdigest-mcp.md`.
 
 Stack: TypeScript (ESM, no build step, run by `tsx`) · `@modelcontextprotocol/server` 2 (protocol

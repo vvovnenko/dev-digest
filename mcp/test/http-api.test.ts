@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HttpDevDigestApi } from '../src/adapters/http-api.js';
 import { DevDigestApiError } from '../src/ports.js';
+import { blast } from './helpers/fixtures.js';
 
 interface Call {
   url: string;
@@ -60,6 +61,25 @@ describe('HttpDevDigestApi', () => {
     ]);
     expect(JSON.parse(calls[6]?.body ?? '{}')).toEqual({ agentId: 'a1' });
     expect(runs).toEqual([{ run_id: 'r1', agent_id: 'a1', agent_name: 'General' }]);
+  });
+
+  it('reads the blast radius from GET /pulls/:id/blast, encoding the id', async () => {
+    const { api, calls } = stub(() => json(blast()));
+    expect(await api.getBlastRadius('p 1')).toEqual(blast());
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['GET http://api.test/pulls/p%201/blast']);
+  });
+
+  it('reports a blast body that does not match the schema as a contract error', async () => {
+    const { api } = stub(() => json({ ...blast(), reason: 'because' }));
+    expect(await failure(api.getBlastRadius('p1'))).toMatchObject({
+      kind: 'contract',
+      route: 'GET /pulls/:id/blast',
+      message: 'reason',
+    });
+    const missing: Record<string, unknown> = { ...blast() };
+    delete missing.totals;
+    const { api: api2 } = stub(() => json(missing));
+    expect(await failure(api2.getBlastRadius('p1'))).toMatchObject({ kind: 'contract', message: 'totals' });
   });
 
   it.each([

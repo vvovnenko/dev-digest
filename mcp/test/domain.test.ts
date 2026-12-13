@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_FINDINGS, MAX_TEXT_CHARS } from '../src/domain/constants.js';
-import { ToolError } from '../src/domain/errors.js';
+import type { BlastReason } from '../src/domain/api-types.js';
+import { ToolError, blastNoteText } from '../src/domain/errors.js';
 import {
   formatAgents,
   formatConventions,
@@ -8,9 +9,10 @@ import {
   latestPerAgent,
   runOutcome,
   skillNameFor,
+  withBlastNote,
 } from '../src/domain/format.js';
 import { assertEnabled, resolveAgent, resolvePull, resolveRepo } from '../src/domain/resolve.js';
-import { agent, conventions, finding, pull, repo, review } from './helpers/fixtures.js';
+import { agent, blast, conventions, finding, pull, repo, review } from './helpers/fixtures.js';
 
 const messageOf = (fn: () => unknown): string => {
   try {
@@ -183,6 +185,41 @@ describe('formatConventions', () => {
   it('keeps accepted rules and adds a note while a newer scan runs or after a failed one', () => {
     expect(formatConventions(conventions({ latest_scan: { status: 'running' } }), r).note).toContain('running');
     expect(formatConventions(conventions({ latest_scan: { status: 'failed', error: 'x' } }), r).note).toContain('failed');
+  });
+});
+
+describe('blastNoteText', () => {
+  it('names the next step for each of the six reasons, word for word (plan amendment A9)', () => {
+    const note = (reason: BlastReason) => blastNoteText(reason, 'acme/shop-api', 485, 'repo-1');
+    expect(note('index_partial')).toBe(
+      'Index of acme/shop-api is partial; some callers may be missing. Resync it (POST /repos/repo-1/resync on the DevDigest API), wait ~1 min, retry.',
+    );
+    expect(note('index_failed')).toBe(
+      'Indexing acme/shop-api failed; callers come from a text search. Resync it (POST /repos/repo-1/resync on the DevDigest API), wait ~1 min, retry.',
+    );
+    expect(note('no_data')).toBe(
+      'acme/shop-api has no repo index (no local clone or never indexed); callers are missing. Re-add the repo in DevDigest to clone and index it.',
+    );
+    expect(note('repo_too_large')).toBe(
+      'acme/shop-api is too large to index fully; the map is partial. Use get_findings for this PR.',
+    );
+    expect(note('flag_off')).toBe(
+      'Repo intelligence is off on the DevDigest API (REPO_INTEL_ENABLED=false). Turn it on, restart the API, retry.',
+    );
+    expect(note('no_pr_files')).toBe(
+      'No changed files stored for PR 485 of acme/shop-api. Open the PR in DevDigest once to sync its files, then retry.',
+    );
+  });
+});
+
+describe('withBlastNote', () => {
+  it('returns a healthy map unchanged and a degraded one with its note', () => {
+    expect(withBlastNote(blast(), 485, 'repo-1')).toEqual(blast());
+    const degraded = blast({ degraded: true, reason: 'repo_too_large' });
+    expect(withBlastNote(degraded, 485, 'repo-1')).toEqual({
+      ...degraded,
+      note: blastNoteText('repo_too_large', 'acme/shop-api', 485, 'repo-1'),
+    });
   });
 });
 

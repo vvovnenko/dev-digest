@@ -1,4 +1,9 @@
+import type { BlastRadius } from './api-types.js';
+
 /** Result shapes of the scenarios — what the tools serialise for the model. */
+
+/** The route's JSON, plus the next step when the index is incomplete. */
+export type BlastRadiusResult = BlastRadius & { note?: string };
 
 export interface FindingView {
   id: string;
